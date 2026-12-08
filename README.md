@@ -130,7 +130,7 @@ Parcel status order is `booked → in-transit → out-for-delivery → delivered
 
 ## Authentication and authorization
 
-Login verifies the bcrypt hash and signs a JWT with the customer ID and role, expiring after one hour. `authGuard` verifies Bearer tokens and attaches `{ id, role }` to the request. `authorize(...roles)` then enforces the route's allowed role. Public customer registration hardcodes role `customer`; the agent script is the separate administrative provisioning path.
+Login verifies the bcrypt hash and signs a JWT with the customer ID and role, expiring after one hour. `authGuard` verifies Bearer tokens and attaches `{ id, role }` to the request. `authorize(...roles)` then enforces the route's allowed role. Public customer registration hardcodes role `customer`; the agent script is the separate administrative provisioning path. In React, `/book` and `/my-parcels` are customer-only routes, while `/agent` is agent-only; agents are redirected to their panel if they navigate to a customer route.
 
 ## Cache and asynchronous notification
 
@@ -147,9 +147,9 @@ No before-lazy-loading build or Postman timing run has been fabricated. Fill the
 | Build version | Main JavaScript asset size (bytes, as reported by Vite) |
 | --- | ---: |
 | Before lazy loading (baseline build with AgentPanel eagerly imported) | Not measured — collect baseline |
-| After lazy loading (current build) | 241.06 kB (Vite output, `index-69di7g7W.js`) |
+| After lazy loading (current build) | 241.15 kB (Vite output, `index-BEMhutcP.js`) |
 
-The current build reported a 241.06 kB main JavaScript asset and a separate 1.99 kB `AgentPanel` chunk. To reproduce it, run `cd frontend && npm run build`; inspect the `dist/assets/*.js` output. To produce a fair baseline comparison, temporarily build a separate copy/branch with `AgentPanel` statically imported, use the same lockfile and build environment, record the main JavaScript asset size, and do not replace the current lazy-loaded implementation. The build output must show a distinct agent page chunk.
+The current build reported a 241.15 kB main JavaScript asset and a separate 1.99 kB `AgentPanel` chunk. To reproduce it, run `cd frontend && npm run build`; inspect the `dist/assets/*.js` output. To produce a fair baseline comparison, temporarily build a separate copy/branch with `AgentPanel` statically imported, use the same lockfile and build environment, record the main JavaScript asset size, and do not replace the current lazy-loaded implementation. The build output must show a distinct agent page chunk.
 
 To confirm deferred loading, run the frontend and backend, open browser DevTools → Network, enable **Slow 3G**, disable cache, and load a non-agent page. Confirm the AgentPanel chunk is absent. Then open `/agent` as an agent and confirm that chunk downloads. Capture the build output and Network panel as actual screenshots.
 

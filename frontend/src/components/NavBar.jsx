@@ -19,8 +19,12 @@ export default function NavBar() {
       <nav aria-label="Main navigation">
         {token ? (
           <>
-            <NavLink to="/book">Book parcel</NavLink>
-            <NavLink to="/my-parcels">My parcels</NavLink>
+            {role === 'customer' && (
+              <>
+                <NavLink to="/book">Book parcel</NavLink>
+                <NavLink to="/my-parcels">My parcels</NavLink>
+              </>
+            )}
             {role === 'agent' && <NavLink to="/agent">Agent panel</NavLink>}
             <span className="nav-greeting">{customer?.name}</span>
             <button className="button button-quiet" onClick={handleLogout}>Log out</button>

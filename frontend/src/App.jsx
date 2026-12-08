@@ -16,7 +16,7 @@ function AppRoutes() {
       <NavBar />
       <Routes>
         <Route path="/" element={<LoginPage />} />
-        <Route element={<ProtectedRoute />}>
+        <Route element={<ProtectedRoute role="customer" />}>
           <Route path="/book" element={<BookParcelPage />} />
           <Route path="/my-parcels" element={<MyParcelsPage />} />
         </Route>
