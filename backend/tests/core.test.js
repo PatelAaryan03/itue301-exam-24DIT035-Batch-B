@@ -56,3 +56,11 @@ test('rejects invalid parcel fields with a structured 400 response', () => {
   assert.equal(result.payload.success, false);
   assert.equal(result.payload.errors.length, 4);
 });
+
+test('rejects a missing parcel body with a structured 400 response', () => {
+  const { result } = validate(undefined);
+
+  assert.equal(result.continued, false);
+  assert.equal(result.status, 400);
+  assert.equal(result.payload.success, false);
+});

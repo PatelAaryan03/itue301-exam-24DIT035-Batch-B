@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 module.exports = (req, res, next) => {
+  req.body = req.body || {};
   const { destinationCity, weightKg, serviceType, originHubId } = req.body;
   const numericWeight = Number(weightKg);
   const errors = [];

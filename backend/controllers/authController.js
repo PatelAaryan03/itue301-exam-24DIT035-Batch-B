@@ -3,7 +3,7 @@ const jwt = require('jsonwebtoken');
 const Customer = require('../models/Customer');
 
 async function register(req, res) {
-  const { name, email, password, phone } = req.body;
+  const { name, email, password, phone } = req.body || {};
   if (
     typeof name !== 'string' ||
     !name.trim() ||
@@ -47,7 +47,7 @@ async function register(req, res) {
 }
 
 async function login(req, res) {
-  const { email, password } = req.body;
+  const { email, password } = req.body || {};
   if (typeof email !== 'string' || typeof password !== 'string') {
     return res.status(400).json({ success: false, message: 'Email and password are required' });
   }

@@ -92,7 +92,7 @@ async function updateParcelStatus(req, res) {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
     return res.status(400).json({ success: false, message: 'The supplied identifier is invalid' });
   }
-  const { status } = req.body;
+  const { status } = req.body || {};
   if (!FLOW.includes(status)) {
     return res.status(400).json({ success: false, message: 'Invalid parcel status' });
   }
