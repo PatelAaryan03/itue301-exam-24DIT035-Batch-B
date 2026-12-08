@@ -82,42 +82,54 @@ export default function AdminPanel() {
   return (
     <main className="page-shell">
       <div className="page-heading">
-        <div><span className="eyebrow">System overview</span><h1>Admin panel</h1></div>
-        <p>Manage parcel progress and hub operations.</p>
+        <div><span className="eyebrow"><span className="live-dot" /> NETWORK CONTROL</span><h1>See the whole<br className="mobile-break" /> <span>picture.</span></h1></div>
+        <p>Your operation, at a glance. Every hub. Every shipment.</p>
       </div>
       {loading && <Loading>Loading admin tools…</Loading>}
       {error && <p className="message message-error" role="alert">{error}</p>}
       {!loading && !error && (
         <>
           <section className="admin-stats" aria-label="System summary">
-            <article className="admin-stat"><span className="eyebrow">All parcels</span><strong>{parcels.length}</strong></article>
-            <article className="admin-stat"><span className="eyebrow">Operational hubs</span><strong>{activeHubs} / {hubs.length}</strong></article>
+            <article className="admin-stat admin-stat-dark">
+              <span className="admin-stat-top"><span className="admin-stat-icon" aria-hidden="true">↗</span><span>NETWORK VOLUME</span></span>
+              <strong>{parcels.length.toString().padStart(2, '0')}</strong>
+              <small>Total tracked shipments</small>
+            </article>
+            <article className="admin-stat">
+              <span className="admin-stat-top"><span className="admin-stat-icon admin-stat-icon-light" aria-hidden="true">⌖</span><span>HUB UPTIME</span></span>
+              <strong>{activeHubs}<i> / {hubs.length}</i></strong>
+              <small>Hubs operational right now</small>
+            </article>
           </section>
           <section className="admin-section">
-            <div className="section-heading"><h2>Hub operations</h2><span>{hubs.length} hubs</span></div>
+            <div className="section-heading">
+              <div><span className="eyebrow">THE LAST MILE</span><h2>Hub operations</h2></div>
+              <span className="section-count">{hubs.length.toString().padStart(2, '0')} LOCATIONS</span>
+            </div>
             <div className="admin-hub-grid">
               {hubs.map((hub) => (
                 <article className="admin-hub" key={hub._id}>
                   <div>
+                    <div className="hub-card-top"><span className="hub-symbol" aria-hidden="true">⌖</span><span className={`hub-state ${hub.isOperational ? 'hub-state-open' : 'hub-state-closed'}`}><span />{hub.isOperational ? 'Live' : 'Paused'}</span></div>
                     <h3>{hub.name}</h3>
-                    <p>{hub.city} · {hub.pincode}</p>
+                    <p>{hub.city} <span>·</span> {hub.pincode}</p>
                   </div>
-                  <span className={`status-badge ${hub.isOperational ? 'status-delivered' : 'status-cancelled'}`}>
-                    {hub.isOperational ? 'Operational' : 'Closed'}
-                  </span>
                   <button
-                    className="button button-outline"
+                    className={`button ${hub.isOperational ? 'button-outline' : 'button-primary'}`}
                     disabled={updating === hub._id}
                     onClick={() => toggleHub(hub)}
                   >
-                    {updating === hub._id ? 'Updating…' : hub.isOperational ? 'Close hub' : 'Open hub'}
+                    {updating === hub._id ? 'Updating…' : hub.isOperational ? 'Pause operations' : 'Resume operations'} <span aria-hidden="true">↗</span>
                   </button>
                 </article>
               ))}
             </div>
           </section>
           <section className="admin-section">
-            <div className="section-heading"><h2>Parcel management</h2><span>{parcels.length} parcels</span></div>
+            <div className="section-heading">
+              <div><span className="eyebrow">IN TRANSIT, IN FOCUS</span><h2>Parcel management</h2></div>
+              <span className="section-count">{parcels.length.toString().padStart(2, '0')} SHIPMENTS</span>
+            </div>
             {!parcels.length ? (
               <div className="empty-state"><h2>No parcels yet</h2><p>Customer bookings will appear here.</p></div>
             ) : (

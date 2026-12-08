@@ -77,15 +77,20 @@ export default function BookParcelPage() {
   return (
     <main className="page-shell">
       <div className="page-heading">
-        <div><span className="eyebrow">Shipment desk</span><h1>Book a parcel</h1></div>
-        <p>Share a few details and we’ll take it from here.</p>
+        <div><span className="eyebrow"><span className="live-dot" /> SHIPMENT STUDIO</span><h1>Send something<br className="mobile-break" /> <span>somewhere.</span></h1></div>
+        <p>A few details are all it takes. We’ll handle the journey.</p>
       </div>
       <div className="booking-layout">
         <section className="panel booking-panel">
+          <div className="panel-intro">
+            <div className="panel-icon" aria-hidden="true">↗</div>
+            <div><h2>Shipment details</h2><p>Let’s get your parcel moving.</p></div>
+            <span className="step-count">01 <i>/</i> 02</span>
+          </div>
           <form onSubmit={handleSubmit}>
             <div className="form-grid">
               <div className="field field-wide">
-                <label htmlFor="hub">Origin hub</label>
+                <label htmlFor="hub"><span>01</span> Origin hub</label>
                 {hubsLoading ? <Loading>Loading hubs…</Loading> : (
                   <select
                     id="hub"
@@ -102,7 +107,7 @@ export default function BookParcelPage() {
                 {!hubsLoading && !hubs.length && <p className="message message-error">No operational hubs are available.</p>}
               </div>
               <div className="field field-wide">
-                <label htmlFor="destination">Destination city</label>
+                <label htmlFor="destination"><span>02</span> Destination city</label>
                 <input
                   id="destination"
                   required
@@ -112,7 +117,7 @@ export default function BookParcelPage() {
                 />
               </div>
               <div className="field">
-                <label htmlFor="weight">Weight (kg)</label>
+                <label htmlFor="weight"><span>03</span> Weight (kg)</label>
                 <input
                   id="weight"
                   type="number"
@@ -126,7 +131,7 @@ export default function BookParcelPage() {
                 />
               </div>
               <div className="field">
-                <label htmlFor="service">Service type</label>
+                <label htmlFor="service"><span>04</span> Service type</label>
                 <select
                   id="service"
                   value={form.serviceType}
@@ -140,20 +145,22 @@ export default function BookParcelPage() {
             {error && <p className="message message-error" role="alert">{error}</p>}
             {message && <p className="message message-success" role="status">{message}</p>}
             <button
-              className="button button-primary"
+              className="button button-primary booking-submit"
               disabled={loading || hubsLoading || !hubs.length || !form.originHubId}
             >
-              {loading ? 'Booking…' : 'Confirm booking'}
+              {loading ? 'Preparing your shipment…' : 'Create shipment'} <span aria-hidden="true">↗</span>
             </button>
           </form>
         </section>
         <aside className="estimate-card">
-          <span className="eyebrow">Estimated charge</span>
+          <div className="estimate-topline"><span className="estimate-icon" aria-hidden="true">✳</span><span>LIVE ESTIMATE</span></div>
+          <span className="eyebrow">Your delivery, priced clearly</span>
           <div className="estimate-price">₹{estimatedCharge}</div>
-          <p>Calculated from package weight and chosen service. Final charge is confirmed by the server.</p>
+          <p>One transparent price. No surprises at the door.</p>
           <div className="estimate-rule"><span>Base fee</span><strong>₹50</strong></div>
           <div className="estimate-rule"><span>Weight rate</span><strong>₹20 / kg</strong></div>
           {form.serviceType === 'express' && <div className="estimate-rule"><span>Express service</span><strong>× 1.5</strong></div>}
+          <div className="estimate-footnote"><span className="secure-dot" /> Final total verified at checkout</div>
         </aside>
       </div>
     </main>

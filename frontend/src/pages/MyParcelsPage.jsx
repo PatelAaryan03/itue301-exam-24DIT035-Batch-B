@@ -62,13 +62,17 @@ export default function MyParcelsPage() {
   const visibleParcels = parcels.filter(
     (parcel) => filter === 'all' || parcel.status === filter
   );
+  const activeParcels = parcels.filter(
+    (parcel) => ['booked', 'in-transit', 'out-for-delivery'].includes(parcel.status)
+  ).length;
+  const deliveredParcels = parcels.filter((parcel) => parcel.status === 'delivered').length;
 
   return (
     <main className="page-shell">
       <div className="page-heading heading-with-action">
-        <div><span className="eyebrow">Your shipments</span><h1>My parcels</h1></div>
+        <div><span className="eyebrow"><span className="live-dot" /> YOUR DELIVERY FEED</span><h1>Every move,<br className="mobile-break" /> <span>in view.</span></h1></div>
         <label className="filter-control">
-          <span>Filter status</span>
+          <span>Show</span>
           <select value={filter} onChange={(event) => setFilter(event.target.value)}>
             {FILTERS.map((status) => (
               <option key={status} value={status}>{status === 'all' ? 'All statuses' : status}</option>
@@ -76,12 +80,35 @@ export default function MyParcelsPage() {
           </select>
         </label>
       </div>
+      {!loading && !error && parcels.length > 0 && (
+        <section className="parcel-overview" aria-label="Shipment summary">
+          <article className="overview-card overview-card-featured">
+            <span className="overview-icon" aria-hidden="true">↗</span>
+            <span>IN MOTION</span>
+            <strong>{activeParcels.toString().padStart(2, '0')}</strong>
+            <small>Active shipments</small>
+          </article>
+          <article className="overview-card">
+            <span className="overview-icon overview-icon-light" aria-hidden="true">◉</span>
+            <span>ALL SHIPMENTS</span>
+            <strong>{parcels.length.toString().padStart(2, '0')}</strong>
+            <small>Across your account</small>
+          </article>
+          <article className="overview-card">
+            <span className="overview-icon overview-icon-light" aria-hidden="true">✓</span>
+            <span>COMPLETED</span>
+            <strong>{deliveredParcels.toString().padStart(2, '0')}</strong>
+            <small>Delivered to destination</small>
+          </article>
+          <div className="overview-aside"><span className="live-dot" /> Live updates are on</div>
+        </section>
+      )}
       {loading && <Loading>Loading your parcels…</Loading>}
       {!loading && error && <p className="message message-error" role="alert">{error}</p>}
       {actionError && <p className="message message-error" role="alert">{actionError}</p>}
       {!loading && !error && visibleParcels.length === 0 && (
         <section className="empty-state">
-          <span className="empty-icon">□</span>
+          <span className="empty-icon" aria-hidden="true">↗</span>
           <h2>{parcels.length ? 'No parcels match this filter' : 'No parcels yet'}</h2>
           <p>{parcels.length ? 'Try another status to see your shipments.' : 'Book your first parcel to see its tracking details here.'}</p>
         </section>

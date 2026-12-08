@@ -14,25 +14,30 @@ export default function NavBar() {
   return (
     <header className="topbar">
       <Link className="brand" to={token ? home : '/'}>
-        <span className="brand-mark">S</span>
-        <span>SwiftParcel</span>
+        <span className="brand-mark" aria-hidden="true"><span>S</span></span>
+        <span className="brand-copy">SwiftParcel<span className="brand-period">.</span></span>
       </Link>
       <nav aria-label="Main navigation">
         {token ? (
           <>
-            {role === 'customer' && (
-              <>
-                <NavLink to="/book">Book parcel</NavLink>
-                <NavLink to="/my-parcels">My parcels</NavLink>
-              </>
-            )}
-            {role === 'agent' && <NavLink to="/agent">Agent panel</NavLink>}
-            {role === 'admin' && <NavLink to="/admin">Admin panel</NavLink>}
-            <span className="nav-greeting">{customer?.name}</span>
-            <button className="button button-quiet" onClick={handleLogout}>Log out</button>
+            <div className="nav-links">
+              {role === 'customer' && (
+                <>
+                  <NavLink to="/book"><span className="nav-label-full">Send a parcel</span><span className="nav-label-short">Book</span></NavLink>
+                  <NavLink to="/my-parcels"><span className="nav-label-full">Track shipments</span><span className="nav-label-short">Track</span></NavLink>
+                </>
+              )}
+              {role === 'agent' && <NavLink to="/agent"><span className="nav-label-full">Operations</span><span className="nav-label-short">Ops</span></NavLink>}
+              {role === 'admin' && <NavLink to="/admin"><span className="nav-label-full">Control center</span><span className="nav-label-short">Admin</span></NavLink>}
+            </div>
+            <div className="nav-account">
+              <span className="nav-avatar" aria-hidden="true">{customer?.name?.slice(0, 1) || 'S'}</span>
+              <span className="nav-greeting">{customer?.name}</span>
+              <button className="button button-quiet" onClick={handleLogout}>Sign out</button>
+            </div>
           </>
         ) : (
-          <Link to="/">Customer sign in</Link>
+          <Link className="nav-signin" to="/">Sign in <span aria-hidden="true">↗</span></Link>
         )}
       </nav>
     </header>

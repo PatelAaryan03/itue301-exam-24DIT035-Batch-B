@@ -44,7 +44,7 @@ backend/
 
 - Node.js 18 or newer and npm.
 - MongoDB Community Server running locally, or a MongoDB Atlas database.
-- Git. Postman or Thunder Client is recommended for API verification.
+- Git. Use the Thunder Client extension in VS Code for API verification.
 
 ## Setup and run
 
@@ -153,7 +153,7 @@ After a parcel is saved, the controller emits `parcel-booked` with the tracking 
 
 ## Performance evidence (collect actual measurements)
 
-No before-lazy-loading build or Postman timing run has been fabricated. Fill the tables using your own runs; report the device, Node version, and date alongside the numbers if submitting them.
+No before-lazy-loading build or Thunder Client timing run has been fabricated. Fill the tables using your own runs; report the device, Node version, and date alongside the numbers if submitting them.
 
 ### Main JavaScript bundle
 
@@ -168,7 +168,7 @@ To confirm deferred loading, run the frontend and backend, open browser DevTools
 
 ### Hub cache response timings
 
-Use Postman, request `GET http://localhost:5000/api/v1/hubs`, and record the time shown for each response. Ensure the cache is initially empty for MISS samples; subsequent requests within the 60-second TTL should be HIT samples. An agent hub update invalidates the entry. Repeat after restarting the API to measure a fresh cache. Timing varies by environment.
+In Thunder Client, request `GET http://localhost:5000/api/v1/hubs` and record the time shown for each response. Ensure the cache is initially empty for MISS samples; subsequent requests within the 60-second TTL should be HIT samples. An agent hub update invalidates the entry. Repeat after restarting the API to measure a fresh cache. Timing varies by environment.
 
 | Result | Sample 1 (ms) | Sample 2 (ms) | Sample 3 (ms) | Average (ms) |
 | --- | ---: | ---: | ---: | ---: |
@@ -177,7 +177,7 @@ Use Postman, request `GET http://localhost:5000/api/v1/hubs`, and record the tim
 
 Average = `(sample 1 + sample 2 + sample 3) / 3`. Use three controlled cold starts or invalidate between MISS runs; verify the header for every measurement. Do not compare a MISS and HIT if database or network conditions changed substantially.
 
-## Postman test guide
+## Thunder Client test guide
 
 Set `baseUrl` to `http://localhost:5000/api/v1` (or use the port configured in your `.env`). Save tokens as `customerToken`, `otherCustomerToken`, `agentToken`, and `adminToken` after login. Replace `<hubId>` with an operational hub `_id`; replace `<parcelId>` with the `_id` from a booking response. JSON responses below describe expected fields; generated IDs and data values vary. Use headers `Content-Type: application/json` for JSON bodies and the appropriate `Authorization: Bearer ...` where specified.
 
@@ -222,14 +222,14 @@ Sign in to the frontend with the admin account to open `/admin`. The dashboard d
 
 ## Screenshot checklist for the PDF report
 
-Capture real screenshots from your running app and your own Postman/DevTools sessions; this repository contains no fabricated evidence.
+Capture real screenshots from your running app and your own Thunder Client/DevTools sessions; this repository contains no fabricated evidence.
 
 1. **Parcel cards and status filter:** sign in with a customer that has parcels, open My Parcels, and capture cards with multiple colored status badges and the filter control visible.
-2. **Booking success:** submit `POST /api/v1/parcels` in Postman and capture the `201` response and returned tracking ID.
+2. **Booking success:** submit `POST /api/v1/parcels` in Thunder Client and capture the `201` response and returned tracking ID.
 3. **Error response:** submit invalid parcel data or duplicate email and capture the actual `400` or `409` response.
 4. **Separate lazy chunks:** capture `cd frontend && npm run build` output showing the AgentPanel and AdminPanel chunks separately from the main entry assets.
 5. **Lazy request on navigation:** in DevTools Network enable Slow 3G and disable cache; show the agent/admin chunks absent before their routes and downloaded after navigating to `/agent` or `/admin`.
-6. **Cache MISS and HIT:** capture separate Postman responses and response headers showing `X-Cache: MISS` and `X-Cache: HIT`.
+6. **Cache MISS and HIT:** capture separate Thunder Client responses and response headers showing `X-Cache: MISS` and `X-Cache: HIT`.
 7. **Non-blocking notification:** capture the backend console while booking; show the POST request's completed status log before the listener's `[NOTIFY] done` line.
 8. **Saved MongoDB document:** open MongoDB Compass on the configured database's `Parcel` collection and capture an actual saved document.
 
@@ -253,7 +253,7 @@ Keep API instances stateless: store session/auth state outside them and use shar
 | Task 5 — 60-second cache, invalidation, asynchronous EventEmitter listener and scaling analysis | **IMPLEMENTED** |
 | Local MongoDB/API integration and admin/customer/agent flows | **VERIFIED** |
 | Pre-lazy-loading bundle baseline and three MISS/three HIT timing samples | **REQUIRES MANUAL EVIDENCE** |
-| Required Postman/DevTools/Compass screenshots and `[RollNo]_SetA_Report.pdf` | **REQUIRES MANUAL EVIDENCE** |
+| Required Thunder Client/DevTools/Compass screenshots and `[RollNo]_SetA_Report.pdf` | **REQUIRES MANUAL EVIDENCE** |
 
 ## Viva quick notes
 
