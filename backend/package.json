@@ -9,7 +9,8 @@
     "test": "node --test",
     "seed:hubs": "node scripts/seedHubs.js",
     "create:agent": "node scripts/createAgent.js",
-    "create:admin": "node scripts/createAdmin.js"
+    "create:admin": "node scripts/createAdmin.js",
+    "migrate:collections": "node scripts/migrateCollections.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

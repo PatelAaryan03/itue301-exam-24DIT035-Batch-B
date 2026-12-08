@@ -11,7 +11,7 @@ const FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
 async function bookParcel(req, res) {
   const hub = await Hub.findById(req.body.originHubId);
   if (!hub) {
-    return res.status(404).json({ success: false, message: 'Origin hub not found' });
+    return res.status(400).json({ success: false, message: 'Origin hub does not exist' });
   }
   if (!hub.isOperational) {
     return res.status(400).json({ success: false, message: 'Origin hub is not operational' });

@@ -11,7 +11,7 @@ const hubSchema = new mongoose.Schema(
     },
     isOperational: { type: Boolean, default: true }
   },
-  { timestamps: true }
+  { timestamps: true, collection: 'Hub' }
 );
 
 module.exports = mongoose.model('Hub', hubSchema);

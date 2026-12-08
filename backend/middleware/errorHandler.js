@@ -6,7 +6,8 @@ module.exports = (err, req, res, next) => {
   if (err.name === 'ValidationError') {
     return res.status(400).json({
       success: false,
-      message: 'The submitted data is invalid'
+      message: 'The submitted data is invalid',
+      errors: Object.values(err.errors || {}).map((validationError) => validationError.message)
     });
   }
   if (err.code === 11000) {

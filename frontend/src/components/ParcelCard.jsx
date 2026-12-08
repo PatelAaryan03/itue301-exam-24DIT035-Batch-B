@@ -6,6 +6,14 @@ const STATUS_LABELS = {
   cancelled: 'Cancelled'
 };
 
+const STATUS_CLASSES = {
+  booked: 'status-booked',
+  'in-transit': 'status-in-transit',
+  'out-for-delivery': 'status-out-for-delivery',
+  delivered: 'status-delivered',
+  cancelled: 'status-cancelled'
+};
+
 export default function ParcelCard({
   trackingId,
   destinationCity,
@@ -22,7 +30,9 @@ export default function ParcelCard({
           <span className="eyebrow">Tracking ID</span>
           <h3>{trackingId}</h3>
         </div>
-        <span className={`status-badge status-${status}`}>{STATUS_LABELS[status] || status}</span>
+        <span className={`status-badge ${STATUS_CLASSES[status] || ''}`}>
+          {STATUS_LABELS[status] || status}
+        </span>
       </div>
       {serviceType === 'express' && <span className="express-tag">EXPRESS</span>}
       <dl className="parcel-details">

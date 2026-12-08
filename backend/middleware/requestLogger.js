@@ -3,8 +3,9 @@ module.exports = (req, res, next) => {
 
   res.on('finish', () => {
     const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+    const requestPath = req.originalUrl.split('?')[0];
     console.log(
-      `[${req.method}] ${req.path} ${res.statusCode} ${elapsedMs.toFixed(2)}ms`
+      `[${req.method}] ${requestPath} ${res.statusCode} ${elapsedMs.toFixed(2)}ms`
     );
   });
 

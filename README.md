@@ -36,7 +36,7 @@ backend/
   middleware/         Logging, authentication, authorization, validation, errors
   models/             Customer, Hub, Parcel
   routes/             Versioned REST endpoints, including admin operations
-  scripts/            Hub seed and agent/admin provisioning scripts
+  scripts/            Hub seed, role provisioning, and collection migration
   utils/              Charge, tracking ID, and hub cache
 ```
 
@@ -60,9 +60,10 @@ cp .env.example .env
 
 Edit `backend/.env` with a reachable MongoDB URI and a private random `JWT_SECRET`. The example secret is a placeholder and is rejected by the server. Never commit `.env`.
 
-Seed the example hubs, then start the API:
+For an existing local database created before this version, migrate the default Mongoose collection names to the exact Set A names. On a new database the migration is a no-op. Then seed the example hubs and start the API:
 
 ```sh
+npm run migrate:collections
 npm run seed:hubs
 npm start
 ```
@@ -104,13 +105,13 @@ On some Macs, Control Center listens on port 5000. If an API request to `localho
 
 ## Data model
 
-Exactly three Mongoose models are defined:
+Exactly three MongoDB collections are used, with these exact names:
 
-- **Customer** — name, unique lowercase email, excluded password hash, optional phone, and customer/agent/admin role.
-- **Hub** — name, city, six-digit pincode, and operational flag.
-- **Parcel** — unique tracking ID, customer and origin-hub references, destination, weight, service, server-calculated charge, and delivery status.
+- **`Customer`** — name, unique lowercase email, excluded password hash, optional phone, and customer/agent/admin role.
+- **`Hub`** — name, city, six-digit pincode, and operational flag.
+- **`Parcel`** — unique tracking ID, customer and origin-hub references, destination, weight, service, server-calculated charge, and delivery status.
 
-All models use timestamps. Parcel records have a `{ customerId: 1, createdAt: -1 }` index. The frontend and API never return a customer's password hash.
+Each Mongoose model explicitly targets the matching collection and uses timestamps. Parcel records have a `{ customerId: 1, createdAt: -1 }` index. The frontend and API never return a customer's password hash.
 
 ## Charge and tracking rules
 
@@ -138,7 +139,7 @@ Base URL: `http://localhost:5000/api/v1`. Every response uses `{ "success": bool
 | `GET /admin/parcels` | Admin | List all parcels for administration |
 | `PATCH /admin/parcels/:id/status` | Admin | Advance a parcel one valid delivery step |
 
-Parcel status order is `booked → in-transit → out-for-delivery → delivered`. Skips, reversals, invalid status values, and transitions from cancelled parcels return HTTP 400. Owner mismatch returns 403; missing records return 404; duplicate records return 409. JWT authentication failures return 401. Unexpected server errors return a generic 500 response without stack traces or database details.
+Parcel status order is `booked → in-transit → out-for-delivery → delivered`. Skips, reversals, invalid status values, and transitions from cancelled parcels return HTTP 400. Booking with a missing or non-operational origin hub also returns 400. Owner mismatch returns 403; missing parcel/hub resources return 404; duplicate records return 409. JWT authentication failures return 401. Mongoose validation errors return 400 with a list of field messages, and unexpected server errors return a generic 500 without stack traces or database details.
 
 ## Authentication and authorization
 
@@ -159,11 +160,11 @@ No before-lazy-loading build or Postman timing run has been fabricated. Fill the
 | Build version | Main JavaScript asset size (bytes, as reported by Vite) |
 | --- | ---: |
 | Before lazy loading (baseline build with AgentPanel eagerly imported) | Not measured — collect baseline |
-| After lazy loading (current build) | 241.74 kB (Vite output, `index-BEHEODsJ.js`) |
+| After lazy loading (current build) | 241.90 kB (Vite output, `index-kgqD9GGu.js`) |
 
-The current build reported a 241.74 kB main JavaScript asset, a 2.00 kB `AgentPanel` chunk, and a 3.73 kB `AdminPanel` chunk. To reproduce it, run `cd frontend && npm run build`; inspect the `dist/assets/*.js` output. To produce a fair baseline comparison, temporarily build a separate copy/branch with `AgentPanel` statically imported, use the same lockfile and build environment, record the main JavaScript asset size, and do not replace the current lazy-loaded implementation. The build output must show separate agent and admin page chunks.
+The current build reported a 241.90 kB main JavaScript asset, a 2.00 kB `AgentPanel` chunk, and a 3.73 kB `AdminPanel` chunk. To reproduce it, run `cd frontend && npm run build`; inspect the `dist/assets/*.js` output. To produce a fair baseline comparison, temporarily build a separate copy/branch with `AgentPanel` statically imported, use the same lockfile and build environment, record the main JavaScript asset size, and do not replace the current lazy-loaded implementation. The build output must show separate agent and admin page chunks.
 
-To confirm deferred loading, run the frontend and backend, open browser DevTools → Network, enable **Slow 3G**, disable cache, and load a non-agent page. Confirm the AgentPanel chunk is absent. Then open `/agent` as an agent and confirm that chunk downloads. Capture the build output and Network panel as actual screenshots.
+To confirm deferred loading, run the frontend and backend, open browser DevTools → Network, enable **Slow 3G**, disable cache, and load a customer page. Confirm the AgentPanel and AdminPanel chunks are absent. Open `/agent` as an agent or `/admin` as an admin and confirm only the matching chunk downloads. Capture the build output and Network panel as actual screenshots.
 
 ### Hub cache response timings
 
@@ -201,6 +202,7 @@ Set `baseUrl` to `http://localhost:5000/api/v1` (or use the port configured in y
 | 17 Duplicate email | Repeat test 1 with same email | JSON as test 1 | `409`; duplicate email message. |
 | 18 Invalid JWT | `GET {{baseUrl}}/parcels/my` | `Authorization: Bearer invalid-token` | `401`; invalid/expired token message. |
 | 19 Missing JWT | `GET {{baseUrl}}/parcels/my` | No Authorization header | `401`; valid Bearer token required. |
+| 20 Book from unavailable hub | `POST {{baseUrl}}/parcels` | Customer Bearer; JSON: `{"originHubId":"<closedOrMissingHubId>","destinationCity":"Vadodara","weightKg":1,"serviceType":"standard"}` | `400`; origin hub does not exist or is not operational. |
 
 To run tests 8 and 9, create a second customer and a parcel owned by that customer; move a separate parcel to `in-transit` with the agent token before attempting cancellation. Test 10's successful `in-transit` transition requires a parcel that is currently `booked`; use a separate parcel from test 7.
 
@@ -229,7 +231,7 @@ Capture real screenshots from your running app and your own Postman/DevTools ses
 5. **Lazy request on navigation:** in DevTools Network enable Slow 3G and disable cache; show the agent/admin chunks absent before their routes and downloaded after navigating to `/agent` or `/admin`.
 6. **Cache MISS and HIT:** capture separate Postman responses and response headers showing `X-Cache: MISS` and `X-Cache: HIT`.
 7. **Non-blocking notification:** capture the backend console while booking; show the POST request's completed status log before the listener's `[NOTIFY] done` line.
-8. **Saved MongoDB document:** open MongoDB Compass on the configured database's `parcels` collection and capture an actual saved document.
+8. **Saved MongoDB document:** open MongoDB Compass on the configured database's `Parcel` collection and capture an actual saved document.
 
 ## Performance, maturity, and scaling notes
 
@@ -245,12 +247,13 @@ Keep API instances stateless: store session/auth state outside them and use shar
 | Area | Status |
 | --- | --- |
 | Task 1 — React/Vite app, navigation, auth context, protected customer/agent/admin pages, booking, parcel cards/filter/cancel, lazy operations panels | **IMPLEMENTED** |
-| Task 2 — Express/Mongoose API, authentication, role authorization, validation, customer/agent/admin REST operations | **IMPLEMENTED** |
-| Task 3 — Charge calculation, tracking IDs, status flow, owner checks, hub seeding, agent/admin provisioning | **IMPLEMENTED** |
-| Task 4 — Middleware/error handling, request logging, async booking event and delayed listener | **IMPLEMENTED** |
-| Task 5 — 60-second node-cache, X-Cache headers, invalidation | **IMPLEMENTED** |
-| Actual bundle and cache timing measurements | **REQUIRES MANUAL EVIDENCE** |
-| Actual screenshots and end-to-end MongoDB/Postman verification | **REQUIRES MANUAL EVIDENCE** |
+| Task 2 — API-connected pages, status filtering/cancellation, lazy agent chunk | **IMPLEMENTED** |
+| Task 3 — REST endpoints, JWT/bcrypt, authorization, middleware and structured errors | **IMPLEMENTED** |
+| Task 4 — Exact `Customer`/`Hub`/`Parcel` collections, schema validation and parcel business rules | **IMPLEMENTED** |
+| Task 5 — 60-second cache, invalidation, asynchronous EventEmitter listener and scaling analysis | **IMPLEMENTED** |
+| Local MongoDB/API integration and admin/customer/agent flows | **VERIFIED** |
+| Pre-lazy-loading bundle baseline and three MISS/three HIT timing samples | **REQUIRES MANUAL EVIDENCE** |
+| Required Postman/DevTools/Compass screenshots and `[RollNo]_SetA_Report.pdf` | **REQUIRES MANUAL EVIDENCE** |
 
 ## Viva quick notes
 

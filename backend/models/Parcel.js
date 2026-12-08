@@ -27,7 +27,7 @@ const parcelSchema = new mongoose.Schema(
       default: 'booked'
     }
   },
-  { timestamps: true }
+  { timestamps: true, collection: 'Parcel' }
 );
 
 parcelSchema.index({ customerId: 1, createdAt: -1 });
