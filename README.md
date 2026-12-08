@@ -90,6 +90,10 @@ npm run dev
 
 Open the Vite URL printed in the terminal (normally `http://localhost:5173`). `VITE_API_URL` defaults to `http://localhost:5000/api/v1`. Register customer accounts with the API, then sign in through the client. Public registration always assigns the customer role; the client cannot register agents or administrators.
 
+### macOS port 5000 conflict
+
+On some Macs, Control Center listens on port 5000. If an API request to `localhost:5000` returns an empty 403 response, the request may be reaching Control Center instead of SwiftParcel. Set `PORT=5002` in `backend/.env` and `VITE_API_URL=http://localhost:5002/api/v1` in `frontend/.env`, then restart both development servers.
+
 ## Data model
 
 Exactly three Mongoose models are defined:
