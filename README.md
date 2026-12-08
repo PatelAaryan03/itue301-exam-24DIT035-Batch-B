@@ -26,7 +26,7 @@ SwiftParcel is a React and Express application for booking, managing, and tracki
 frontend/
   src/components/     Shared navigation, protected route, loading, parcel card
   src/context/        Authentication context
-  src/pages/          Login, booking, parcel history, lazy agent panel
+  src/pages/          Login, booking, parcel history, lazy agent/admin panels
   src/services/       Axios API client
 backend/
   config/             MongoDB connection
@@ -35,8 +35,8 @@ backend/
   listeners/          Asynchronous notification listener
   middleware/         Logging, authentication, authorization, validation, errors
   models/             Customer, Hub, Parcel
-  routes/             Versioned REST endpoints
-  scripts/            Hub seed and agent account scripts
+  routes/             Versioned REST endpoints, including admin operations
+  scripts/            Hub seed and agent/admin provisioning scripts
   utils/              Charge, tracking ID, and hub cache
 ```
 
@@ -76,6 +76,14 @@ npm run create:agent -- "Parcel Agent" agent@example.com "use-a-private-password
 ```
 
 Choose a private password of at least eight characters. The password is hashed before it is stored. The script updates an existing account with the same email to role `agent`; do not use it to elevate an account unintentionally.
+
+Create or update an administrator account through the separate provisioning script:
+
+```sh
+npm run create:admin -- "Admin name" admin@example.com "use-a-private-password"
+```
+
+The password is hashed in MongoDB. Public registration cannot create agent or admin accounts.
 
 ### 2. Run the React client
 
@@ -125,12 +133,16 @@ Base URL: `http://localhost:5000/api/v1`. Every response uses `{ "success": bool
 | `PATCH /parcels/:id/cancel` | Owner customer | Cancel only the owner's parcel while it is `booked` |
 | `GET /parcels` | Agent | List parcels for the operations panel |
 | `PATCH /parcels/:id/status` | Agent | Advance one step in the delivery flow |
+| `GET /admin/hubs` | Admin | List hubs for the administration dashboard |
+| `PATCH /admin/hubs/:id` | Admin | Toggle hub operation and invalidate the hub cache |
+| `GET /admin/parcels` | Admin | List all parcels for administration |
+| `PATCH /admin/parcels/:id/status` | Admin | Advance a parcel one valid delivery step |
 
 Parcel status order is `booked → in-transit → out-for-delivery → delivered`. Skips, reversals, invalid status values, and transitions from cancelled parcels return HTTP 400. Owner mismatch returns 403; missing records return 404; duplicate records return 409. JWT authentication failures return 401. Unexpected server errors return a generic 500 response without stack traces or database details.
 
 ## Authentication and authorization
 
-Login verifies the bcrypt hash and signs a JWT with the customer ID and role, expiring after one hour. `authGuard` verifies Bearer tokens and attaches `{ id, role }` to the request. `authorize(...roles)` then enforces the route's allowed role. Public customer registration hardcodes role `customer`; the agent script is the separate administrative provisioning path. In React, `/book` and `/my-parcels` are customer-only routes, while `/agent` is agent-only; agents are redirected to their panel if they navigate to a customer route.
+Login verifies the bcrypt hash and signs a JWT with the customer ID and role, expiring after one hour. `authGuard` verifies Bearer tokens and attaches `{ id, role }` to the request. `authorize(...roles)` then enforces the route's allowed role. Public customer registration hardcodes role `customer`; separate scripts provision agent and admin accounts. In React, `/book` and `/my-parcels` are customer-only routes, `/agent` is agent-only, and `/admin` is admin-only. Admins can view/manage parcels and toggle hub operation through dedicated admin endpoints; agent-only routes remain agent-only.
 
 ## Cache and asynchronous notification
 
@@ -147,9 +159,9 @@ No before-lazy-loading build or Postman timing run has been fabricated. Fill the
 | Build version | Main JavaScript asset size (bytes, as reported by Vite) |
 | --- | ---: |
 | Before lazy loading (baseline build with AgentPanel eagerly imported) | Not measured — collect baseline |
-| After lazy loading (current build) | 241.15 kB (Vite output, `index-BEMhutcP.js`) |
+| After lazy loading (current build) | 241.74 kB (Vite output, `index-BEHEODsJ.js`) |
 
-The current build reported a 241.15 kB main JavaScript asset and a separate 1.99 kB `AgentPanel` chunk. To reproduce it, run `cd frontend && npm run build`; inspect the `dist/assets/*.js` output. To produce a fair baseline comparison, temporarily build a separate copy/branch with `AgentPanel` statically imported, use the same lockfile and build environment, record the main JavaScript asset size, and do not replace the current lazy-loaded implementation. The build output must show a distinct agent page chunk.
+The current build reported a 241.74 kB main JavaScript asset, a 2.00 kB `AgentPanel` chunk, and a 3.73 kB `AdminPanel` chunk. To reproduce it, run `cd frontend && npm run build`; inspect the `dist/assets/*.js` output. To produce a fair baseline comparison, temporarily build a separate copy/branch with `AgentPanel` statically imported, use the same lockfile and build environment, record the main JavaScript asset size, and do not replace the current lazy-loaded implementation. The build output must show separate agent and admin page chunks.
 
 To confirm deferred loading, run the frontend and backend, open browser DevTools → Network, enable **Slow 3G**, disable cache, and load a non-agent page. Confirm the AgentPanel chunk is absent. Then open `/agent` as an agent and confirm that chunk downloads. Capture the build output and Network panel as actual screenshots.
 
@@ -166,7 +178,7 @@ Average = `(sample 1 + sample 2 + sample 3) / 3`. Use three controlled cold star
 
 ## Postman test guide
 
-Set `baseUrl` to `http://localhost:5000/api/v1`. Save tokens as `customerToken`, `otherCustomerToken`, and `agentToken` after login. Replace `<hubId>` with an operational hub `_id`; replace `<parcelId>` with the `_id` from a booking response. JSON responses below describe expected fields; generated IDs and data values vary. Use headers `Content-Type: application/json` for JSON bodies and the appropriate `Authorization: Bearer ...` where specified.
+Set `baseUrl` to `http://localhost:5000/api/v1` (or use the port configured in your `.env`). Save tokens as `customerToken`, `otherCustomerToken`, `agentToken`, and `adminToken` after login. Replace `<hubId>` with an operational hub `_id`; replace `<parcelId>` with the `_id` from a booking response. JSON responses below describe expected fields; generated IDs and data values vary. Use headers `Content-Type: application/json` for JSON bodies and the appropriate `Authorization: Bearer ...` where specified.
 
 | # | Method / URL | Headers and body | Expected |
 | --- | --- | --- | --- |
@@ -192,6 +204,20 @@ Set `baseUrl` to `http://localhost:5000/api/v1`. Save tokens as `customerToken`,
 
 To run tests 8 and 9, create a second customer and a parcel owned by that customer; move a separate parcel to `in-transit` with the agent token before attempting cancellation. Test 10's successful `in-transit` transition requires a parcel that is currently `booked`; use a separate parcel from test 7.
 
+### Admin checks
+
+Provision an administrator with `npm run create:admin -- "Admin" admin@example.com "private-password"`, then log in at `POST {{baseUrl}}/auth/login` and save `data.token` as `adminToken`.
+
+| Method / URL | Headers and body | Expected |
+| --- | --- | --- |
+| `GET {{baseUrl}}/admin/parcels` | Admin Bearer token | `200`; all parcels, newest first |
+| `GET {{baseUrl}}/admin/hubs` | Admin Bearer token | `200`; hub list and cache header |
+| `PATCH {{baseUrl}}/admin/hubs/<hubId>` | Admin Bearer; `{}` | `200`; `isOperational` toggled and cache invalidated |
+| `PATCH {{baseUrl}}/admin/parcels/<parcelId>/status` | Admin Bearer; `{"status":"in-transit"}` for a booked parcel | `200`; parcel advances one stage |
+| `GET {{baseUrl}}/admin/parcels` | Customer or agent Bearer | `403`; admin access required |
+
+Sign in to the frontend with the admin account to open `/admin`. The dashboard displays parcel and hub summaries, allows an admin to toggle a hub, and advances parcel status only through the defined sequential flow.
+
 ## Screenshot checklist for the PDF report
 
 Capture real screenshots from your running app and your own Postman/DevTools sessions; this repository contains no fabricated evidence.
@@ -199,8 +225,8 @@ Capture real screenshots from your running app and your own Postman/DevTools ses
 1. **Parcel cards and status filter:** sign in with a customer that has parcels, open My Parcels, and capture cards with multiple colored status badges and the filter control visible.
 2. **Booking success:** submit `POST /api/v1/parcels` in Postman and capture the `201` response and returned tracking ID.
 3. **Error response:** submit invalid parcel data or duplicate email and capture the actual `400` or `409` response.
-4. **Separate lazy chunk:** capture `cd frontend && npm run build` output showing the AgentPanel chunk separately from the main entry assets.
-5. **Lazy request on navigation:** in DevTools Network enable Slow 3G and disable cache; show the agent chunk absent before `/agent` and downloaded after navigating there.
+4. **Separate lazy chunks:** capture `cd frontend && npm run build` output showing the AgentPanel and AdminPanel chunks separately from the main entry assets.
+5. **Lazy request on navigation:** in DevTools Network enable Slow 3G and disable cache; show the agent/admin chunks absent before their routes and downloaded after navigating to `/agent` or `/admin`.
 6. **Cache MISS and HIT:** capture separate Postman responses and response headers showing `X-Cache: MISS` and `X-Cache: HIT`.
 7. **Non-blocking notification:** capture the backend console while booking; show the POST request's completed status log before the listener's `[NOTIFY] done` line.
 8. **Saved MongoDB document:** open MongoDB Compass on the configured database's `parcels` collection and capture an actual saved document.
@@ -218,9 +244,9 @@ Keep API instances stateless: store session/auth state outside them and use shar
 
 | Area | Status |
 | --- | --- |
-| Task 1 — React/Vite app, navigation, auth context, protected pages, booking estimate, parcel cards/filter/cancel, lazy agent panel | **IMPLEMENTED** |
-| Task 2 — Required stack, modular Express/Mongoose API, authentication, authorization, validation, REST resource/status behavior | **IMPLEMENTED** |
-| Task 3 — Charge calculation, tracking IDs, status flow, owner checks, hub toggle and seed, agent creation | **IMPLEMENTED** |
+| Task 1 — React/Vite app, navigation, auth context, protected customer/agent/admin pages, booking, parcel cards/filter/cancel, lazy operations panels | **IMPLEMENTED** |
+| Task 2 — Express/Mongoose API, authentication, role authorization, validation, customer/agent/admin REST operations | **IMPLEMENTED** |
+| Task 3 — Charge calculation, tracking IDs, status flow, owner checks, hub seeding, agent/admin provisioning | **IMPLEMENTED** |
 | Task 4 — Middleware/error handling, request logging, async booking event and delayed listener | **IMPLEMENTED** |
 | Task 5 — 60-second node-cache, X-Cache headers, invalidation | **IMPLEMENTED** |
 | Actual bundle and cache timing measurements | **REQUIRES MANUAL EVIDENCE** |
@@ -236,7 +262,8 @@ Keep API instances stateless: store session/auth state outside them and use shar
 - **Middleware:** request logging, token checking, role authorization, validation, not-found handling, and centralized errors are separate reusable steps.
 - **Caching:** node-cache temporarily keeps the hub list in process memory; `X-Cache` makes hit/miss behavior observable, and updates invalidate the key.
 - **EventEmitter:** booking emits a local event after persistence; its listener performs simulated slow notification work without blocking the HTTP response.
-- **Lazy loading:** `React.lazy()` imports AgentPanel only when its route is opened, so Vite emits it as a separate JavaScript chunk.
+- **Lazy loading:** `React.lazy()` imports AgentPanel and AdminPanel only when their routes are opened, so Vite emits separate JavaScript chunks for both.
+- **Admin role:** the admin dashboard uses separate admin-protected endpoints to manage hub operation and advance parcel status; public customer registration cannot create admins.
 - **Richardson model:** resources and HTTP verbs/status codes reach Level 2; without hypermedia controls the implementation is not Level 3.
 
 ## GitHub submission

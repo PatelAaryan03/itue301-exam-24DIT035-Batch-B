@@ -61,7 +61,8 @@ export default function AgentPanel() {
       )}
       <div className="agent-list">
         {parcels.map((parcel) => {
-          const nextStatus = FLOW[FLOW.indexOf(parcel.status) + 1];
+          const currentIndex = FLOW.indexOf(parcel.status);
+          const nextStatus = currentIndex < 0 ? undefined : FLOW[currentIndex + 1];
           return (
             <article className="agent-row" key={parcel._id}>
               <div><span className="eyebrow">{parcel.trackingId}</span><h3>{parcel.destinationCity}</h3></div>

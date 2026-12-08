@@ -13,6 +13,7 @@ const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/authRoutes');
 const hubRoutes = require('./routes/hubRoutes');
 const parcelRoutes = require('./routes/parcelRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 require('./listeners/notificationListener');
 
 const app = express();
@@ -22,6 +23,7 @@ app.use(cors());
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/hubs', hubRoutes);
 app.use('/api/v1/parcels', parcelRoutes);
+app.use('/api/v1/admin', adminRoutes);
 app.use(notFound);
 app.use(errorHandler);
 

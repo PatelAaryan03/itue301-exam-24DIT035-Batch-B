@@ -8,7 +8,8 @@
     "dev": "nodemon server.js",
     "test": "node --test",
     "seed:hubs": "node scripts/seedHubs.js",
-    "create:agent": "node scripts/createAgent.js"
+    "create:agent": "node scripts/createAgent.js",
+    "create:admin": "node scripts/createAdmin.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

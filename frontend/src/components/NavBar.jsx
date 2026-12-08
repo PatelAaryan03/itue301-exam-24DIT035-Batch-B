@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 export default function NavBar() {
   const { customer, token, role, logout } = useAuth();
   const navigate = useNavigate();
+  const home = role === 'agent' ? '/agent' : role === 'admin' ? '/admin' : '/book';
 
   function handleLogout() {
     logout();
@@ -12,7 +13,7 @@ export default function NavBar() {
 
   return (
     <header className="topbar">
-      <Link className="brand" to={token ? '/book' : '/'}>
+      <Link className="brand" to={token ? home : '/'}>
         <span className="brand-mark">S</span>
         <span>SwiftParcel</span>
       </Link>
@@ -26,6 +27,7 @@ export default function NavBar() {
               </>
             )}
             {role === 'agent' && <NavLink to="/agent">Agent panel</NavLink>}
+            {role === 'admin' && <NavLink to="/admin">Admin panel</NavLink>}
             <span className="nav-greeting">{customer?.name}</span>
             <button className="button button-quiet" onClick={handleLogout}>Log out</button>
           </>

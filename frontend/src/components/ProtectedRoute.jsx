@@ -8,7 +8,12 @@ export default function ProtectedRoute({ role }) {
     return <Navigate to="/" replace />;
   }
   if (role && userRole !== role) {
-    return <Navigate to={userRole === 'agent' ? '/agent' : '/my-parcels'} replace />;
+    const fallbackRoutes = {
+      customer: { agent: '/agent', admin: '/admin' },
+      agent: { customer: '/my-parcels', admin: '/admin' },
+      admin: { customer: '/my-parcels', agent: '/agent' }
+    };
+    return <Navigate to={fallbackRoutes[role]?.[userRole] || '/'} replace />;
   }
   return <Outlet />;
 }

@@ -10,7 +10,8 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   if (token) {
-    return <Navigate to={role === 'agent' ? '/agent' : '/book'} replace />;
+    const home = role === 'agent' ? '/agent' : role === 'admin' ? '/admin' : '/book';
+    return <Navigate to={home} replace />;
   }
 
   async function handleSubmit(event) {
@@ -19,7 +20,12 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const signedInCustomer = await login(form);
-      navigate(signedInCustomer.role === 'agent' ? '/agent' : '/book', { replace: true });
+      const home = signedInCustomer.role === 'agent'
+        ? '/agent'
+        : signedInCustomer.role === 'admin'
+          ? '/admin'
+          : '/book';
+      navigate(home, { replace: true });
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Unable to sign in. Please try again.');
     } finally {
